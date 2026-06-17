@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Charlie's Game Zone</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Zone">
+<meta name="theme-color" content="#ffcf3f">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ff5d5d'/%3E%3Ccircle cx='62' cy='96' r='12' fill='%23fff'/%3E%3Ccircle cx='118' cy='96' r='12' fill='%23fff'/%3E%3Crect x='80' y='56' width='20' height='64' rx='6' fill='%23fff'/%3E%3Crect x='58' y='84' width='64' height='20' rx='6' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root{ --ink:#23314f; --sun:#ffcf3f; --pop:#ff5d5d; }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ min-height:100%; }
+  body{
+    font-family:-apple-system,"SF Pro Rounded",BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(165deg,#8fd3ff 0%, #c9f0ff 38%, #fff3c9 100%);
+    background-attachment:fixed;
+    padding:18px 16px 40px;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{ max-width:920px; margin:0 auto; }
+
+  /* ---- Banner ---- */
+  .banner{
+    border-radius:22px; overflow:hidden;
+    background:linear-gradient(135deg,#ff8fb1,#ffd36e 55%,#7ec8ff);
+    box-shadow:0 12px 30px rgba(40,60,110,.22);
+    border:4px solid #fff;
+  }
+  /* Show the whole banner image, never cropped — it scales to the page width */
+  .banner img.hero{ display:block; width:100%; height:auto; }
+
+  /* ---- Grid ---- */
+  .subhead{ text-align:center; font-weight:800; font-size:clamp(15px,4vw,20px);
+    margin:22px 0 14px; color:#1b2a4a; }
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; max-width:760px; margin:0 auto; }
+  @media (max-width:540px){ .grid{ grid-template-columns:1fr; } }
+  .card .emoji svg{ display:block; }
+
+  .card{
+    position:relative; display:flex; flex-direction:column; text-decoration:none; color:inherit;
+    background:#fff; border-radius:22px; padding:18px 18px 16px;
+    box-shadow:0 8px 20px rgba(40,60,110,.16);
+    border:3px solid #fff; transition:transform .12s ease, box-shadow .12s ease;
+    min-height:188px;
+  }
+  .card.playable{ cursor:pointer; }
+  .card.playable:hover{ transform:translateY(-4px); box-shadow:0 16px 30px rgba(40,60,110,.24); }
+  .card.playable:active{ transform:translateY(-1px) scale(.99); }
+  .card .accent{ position:absolute; top:0; left:22px; right:22px; height:7px; border-radius:0 0 8px 8px; }
+  .card .emoji{ font-size:46px; line-height:1; margin:6px 0 8px; }
+  .card h2{ font-size:21px; font-weight:900; }
+  .card p{ font-size:13.5px; font-weight:600; color:#56607a; margin-top:6px; flex:1; }
+  .play{
+    margin-top:12px; align-self:flex-start; font-weight:900; font-size:16px; color:#fff;
+    padding:10px 20px; border-radius:999px; box-shadow:0 5px 0 rgba(0,0,0,.12);
+  }
+  .card.playable:active .play{ box-shadow:0 2px 0 rgba(0,0,0,.12); transform:translateY(2px); }
+
+  .card.soon{ background:rgba(255,255,255,.55); border:3px dashed #b9c6e0; box-shadow:none; }
+  .card.soon .emoji{ filter:grayscale(.4); opacity:.7; }
+  .card.soon h2{ color:#6b7691; }
+  .badge{ align-self:flex-start; margin-top:12px; font-weight:800; font-size:13px; color:#6b7691;
+    background:#e7edf8; padding:8px 16px; border-radius:999px; }
+
+  footer{ text-align:center; margin-top:26px; font-size:12.5px; font-weight:700; color:#3a4a6a; opacity:.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="banner" class="banner"></div>
+  <div class="subhead">Pick a game to play! 🎮</div>
+  <div id="grid" class="grid"></div>
+  <footer>Made for Charlie 🏗️ • more games coming soon</footer>
+</div>
+
+<script>
+// ====== Optional banner photo: paste a data:image/...;base64 URI between the quotes ======
+const BANNER_IMG = "Charlie_banner.jpg";
+
+// ====== GAMES: to add a game, copy a line below. Set ready:true and point "file" at its .html ======
+const TTT_SVG = `<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+  <g stroke="#18c29c" stroke-width="3" stroke-linecap="round">
+    <line x1="17" y1="6" x2="17" y2="42"/><line x1="31" y1="6" x2="31" y2="42"/>
+    <line x1="6" y1="17" x2="42" y2="17"/><line x1="6" y1="31" x2="42" y2="31"/></g>
+  <g stroke="#ff5d5d" stroke-width="3.4" stroke-linecap="round">
+    <line x1="8.5" y1="8.5" x2="14.5" y2="14.5"/><line x1="14.5" y1="8.5" x2="8.5" y2="14.5"/></g>
+  <circle cx="38" cy="38" r="4.6" fill="none" stroke="#4ea3ff" stroke-width="3.2"/>
+</svg>`;
+
+const C4_SVG = `<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+  <rect x="5" y="8" width="38" height="34" rx="6" fill="#2d8cff"/>
+  <circle cx="14" cy="17" r="4.4" fill="#ff4d5e"/><circle cx="24" cy="17" r="4.4" fill="#fffdf7"/><circle cx="34" cy="17" r="4.4" fill="#ffc83d"/>
+  <circle cx="14" cy="28" r="4.4" fill="#fffdf7"/><circle cx="24" cy="28" r="4.4" fill="#ffc83d"/><circle cx="34" cy="28" r="4.4" fill="#ff4d5e"/>
+  <circle cx="14" cy="38" r="4.4" fill="#ffc83d"/><circle cx="24" cy="38" r="4.4" fill="#ff4d5e"/><circle cx="34" cy="38" r="4.4" fill="#fffdf7"/>
+</svg>`;
+
+const GAMES = [
+  { title:"Charlie's Towers", emoji:"🏙️", color:"#ff5d5d",
+    desc:"Stack the floors and climb past the world's tallest buildings!",
+    file:"Towers-game.html", ready:true },
+
+  { title:"Charlie's Brain", emoji:"🧠", color:"#8b5cf6",
+    desc:"Brainy puzzles and memory challenges — how smart are you?",
+    file:"Brain-game.html", ready:true },
+
+  { title:"Charlie's Tic-Tac-Toe", emoji:"⭕", svg:TTT_SVG, color:"#18c29c",
+    desc:"Classic three-in-a-row. Can you beat the computer?",
+    file:"Tic-tac-toe.html", ready:true },
+
+  { title:"Charlie's Connect-4", emoji:"🔴", svg:C4_SVG, color:"#2d8cff",
+    desc:"Drop discs and get four in a row! Play a friend or the smart computer.",
+    file:"Connect-4.html", ready:true },
+];
+
+// ---- Render banner ----
+(function(){
+  const b=document.getElementById("banner");
+  if(BANNER_IMG){
+    b.innerHTML = '<img class="hero" src="'+BANNER_IMG+'" alt="Charlie">';
+  } else {
+    b.style.minHeight = "120px";   // simple colored bar until a photo is added
+  }
+})();
+
+// ---- Render game cards ----
+(function(){
+  const grid=document.getElementById("grid");
+  for(const g of GAMES){
+    if(g.ready && g.file){
+      const a=document.createElement("a");
+      a.className="card playable"; a.href=g.file;
+      a.innerHTML =
+        '<span class="accent" style="background:'+g.color+'"></span>'+
+        '<div class="emoji">'+(g.svg||g.emoji)+'</div>'+
+        '<h2>'+g.title+'</h2>'+
+        '<p>'+g.desc+'</p>'+
+        '<span class="play" style="background:'+g.color+'">PLAY ▶</span>';
+      grid.appendChild(a);
+    } else {
+      const d=document.createElement("div");
+      d.className="card soon";
+      d.innerHTML =
+        '<span class="accent" style="background:#c3cee2"></span>'+
+        '<div class="emoji">'+(g.svg||g.emoji)+'</div>'+
+        '<h2>'+g.title+'</h2>'+
+        '<p>'+g.desc+'</p>'+
+        '<span class="badge">🔒 Coming soon</span>';
+      grid.appendChild(d);
+    }
+  }
+})();
+</script>
+</body>
+</html>

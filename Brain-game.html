@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Charlie's Brain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0b1322; --ink-2:#0f1d31; --surface:#16273f; --surface-2:#1e3450;
+  --line:#27405f; --bone:#f4ead6; --muted:#8aa1bd;
+  --lime:#c6ff4a; --lime-deep:#9fd421; --coral:#ff5c7a; --sky:#5cc8ff; --gold:#ffd24a;
+  --display:'Space Grotesk', system-ui, sans-serif; --mono:ui-monospace,'SF Mono',Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;-webkit-text-size-adjust:100%;}
+body{ font-family:system-ui,-apple-system,sans-serif; background:#05080f; color:var(--bone);
+  position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
+#app{
+  position:relative; width:100%; max-width:860px; height:100vh; height:100svh;
+  background:
+    radial-gradient(120% 70% at 50% -8%, #15294266 0%, transparent 55%),
+    radial-gradient(90% 60% at 110% 110%, #ff5c7a14 0%, transparent 50%),
+    var(--ink);
+  overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:manipulation;
+}
+@media (min-width:880px){ #app{ height:96vh; border-radius:40px; box-shadow:0 40px 120px #000a, inset 0 0 0 1px #ffffff0d; } }
+
+.screen{ position:absolute; inset:0; display:flex; flex-direction:column;
+  padding:clamp(22px,5vw,40px) clamp(20px,5vw,46px) calc(clamp(22px,5vw,40px) + env(safe-area-inset-bottom));
+  opacity:0; transform:translateY(10px); pointer-events:none; transition:opacity .3s ease, transform .3s ease; }
+.screen.active{ opacity:1; transform:none; pointer-events:auto; }
+
+.eyebrow{ font-family:var(--display); font-weight:600; letter-spacing:.3em; text-transform:uppercase;
+  font-size:12px; color:var(--lime); display:flex; align-items:center; gap:8px; }
+.eyebrow .spark{ width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 12px var(--lime);}
+.btn{ font-family:var(--display); font-weight:700; font-size:clamp(18px,4.6vw,22px); letter-spacing:.01em;
+  background:var(--lime); color:#0b1322; border:none; border-radius:20px; padding:clamp(16px,4vw,20px) 22px; width:100%;
+  cursor:pointer; transition:transform .12s, filter .12s; }
+.btn:active{ transform:translateY(2px) scale(.99); filter:brightness(.95); }
+
+/* ---------- HOME ---------- */
+#home{ align-items:center; text-align:center; justify-content:center; gap:clamp(6px,1.5vh,12px); }
+.home-top{ position:absolute; top:clamp(22px,5vw,40px); left:0; right:0; display:flex; justify-content:center; }
+.title{ font-family:var(--display); font-weight:700; font-size:clamp(40px,12vw,76px); letter-spacing:-.03em; line-height:1; }
+.title em{ font-style:normal; color:var(--lime); }
+.tagline{ color:var(--muted); font-size:clamp(15px,4vw,19px); max-width:420px; margin-top:6px; line-height:1.4; }
+.diffs{ display:flex; flex-direction:column; gap:clamp(10px,2.2vh,16px); width:100%; max-width:340px; margin-top:clamp(14px,3vh,26px); }
+.diff{ display:flex; align-items:center; justify-content:center; gap:12px; cursor:pointer; border:none;
+  padding:clamp(14px,3.5vw,20px) clamp(18px,5vw,24px); border-radius:20px; background:var(--surface);
+  box-shadow:inset 0 0 0 1.5px #ffffff10; transition:transform .12s, box-shadow .12s; color:var(--bone); }
+.diff:active{ transform:scale(.98); }
+.diff .lvl{ font-family:var(--display); font-weight:700; font-size:clamp(19px,5vw,24px); }
+.diff .secs{ font-family:var(--mono); font-weight:700; font-size:clamp(15px,4vw,18px); color:var(--lime);
+  background:#c6ff4a18; padding:6px 12px; border-radius:99px; }
+.diff.e{ box-shadow:inset 0 0 0 1.5px #c6ff4a55; }
+.diff.m{ box-shadow:inset 0 0 0 1.5px #5cc8ff55; }
+.diff.m .secs{ color:var(--sky); background:#5cc8ff18; }
+.diff.h{ box-shadow:inset 0 0 0 1.5px #ff5c7a55; }
+.diff.h .secs{ color:var(--coral); background:#ff5c7a18; }
+.hint{ color:var(--muted); font-size:13px; margin-top:6px; }
+
+/* ---------- INTRO ---------- */
+#intro{ align-items:center; justify-content:center; text-align:center; }
+.intro-emoji{ font-size:clamp(64px,20vw,110px); line-height:1; margin-bottom:clamp(10px,2vh,18px);
+  filter:drop-shadow(0 12px 24px #0008); animation:bob 2.6s ease-in-out infinite; }
+@keyframes bob{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+.intro-step{ font-family:var(--mono); font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
+.intro-name{ font-family:var(--display); font-weight:700; font-size:clamp(30px,8vw,46px); margin:8px 0 14px; letter-spacing:-.01em; }
+.intro-instr{ color:var(--muted); font-size:clamp(16px,4.4vw,21px); max-width:440px; line-height:1.5; }
+.intro-cta{ width:100%; max-width:340px; margin-top:clamp(24px,5vh,40px); }
+
+/* ---------- GAME ---------- */
+.ghead{ display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.gname{ font-family:var(--display); font-weight:700; font-size:clamp(16px,4.4vw,22px); letter-spacing:.03em; text-transform:uppercase; }
+.gtimer{ display:flex; align-items:center; gap:8px; font-family:var(--mono); font-weight:700; font-size:clamp(16px,4.4vw,20px); }
+.gcorrect{ font-family:var(--mono); font-size:clamp(13px,3.6vw,16px); color:var(--muted); }
+.gcorrect b{ color:var(--lime); font-size:clamp(17px,4.6vw,21px); }
+.tbar{ height:8px; border-radius:99px; background:#ffffff12; margin:14px 0 4px; overflow:hidden; }
+.tbar>i{ display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--lime),var(--lime-deep)); border-radius:99px; }
+.tbar.low>i{ background:linear-gradient(90deg,var(--coral),#ff8aa0); }
+.area{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(12px,2.6vh,22px); min-height:0; }
+.tip{ font-family:var(--display); font-weight:600; font-size:clamp(16px,4.6vw,22px); color:var(--bone); text-align:center; }
+.flash{ position:absolute; inset:0; pointer-events:none; opacity:0; z-index:6; }
+.flash.go{ animation:fl .36s ease; }
+.flash.green{ background:radial-gradient(circle at 50% 40%, #c6ff4a33, transparent 70%);}
+.flash.red{ background:radial-gradient(circle at 50% 40%, #ff5c7a33, transparent 70%);}
+@keyframes fl{ 0%{opacity:1;} 100%{opacity:0;} }
+
+/* generic options */
+.opts{ display:flex; gap:clamp(8px,2.4vw,14px); flex-wrap:wrap; justify-content:center; }
+.opt{ position:relative; min-width:clamp(58px,16vw,84px); min-height:clamp(58px,16vw,84px); padding:0 14px;
+  border-radius:18px; background:var(--surface-2); box-shadow:inset 0 0 0 1px #ffffff12; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:700;
+  font-size:clamp(24px,7vw,34px); color:var(--bone); transition:transform .1s; }
+.opt:active{ transform:scale(.95); }
+.opt.big{ font-size:clamp(30px,9vw,46px); }
+.opt.good{ background:var(--lime); color:#0b1322; }
+.opt.bad{ background:var(--coral); color:#0b1322; }
+
+/* memory */
+.mem-stage,.mem-tray{ display:flex; gap:clamp(8px,2.6vw,16px); justify-content:center; flex-wrap:wrap; }
+.mem-card{ position:relative; width:clamp(50px,15vw,84px); aspect-ratio:1; border-radius:18px; background:var(--surface);
+  display:flex; align-items:center; justify-content:center; font-size:clamp(32px,9vw,50px); box-shadow:inset 0 0 0 1px #ffffff10; }
+.mem-card.back{ background:var(--surface-2); color:#5b7595; }
+.mem-card .idx{ position:absolute; top:-9px; left:-9px; width:24px; height:24px; border-radius:50%; background:var(--lime);
+  color:#0b1322; font-family:var(--display); font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; }
+.mem-opt{ width:clamp(54px,16vw,86px); aspect-ratio:1; border-radius:20px; background:var(--surface-2);
+  display:flex; align-items:center; justify-content:center; font-size:clamp(32px,9vw,50px); cursor:pointer;
+  box-shadow:inset 0 0 0 1px #ffffff12; transition:transform .1s; }
+.mem-opt:active{ transform:scale(.94); }
+.mem-opt.good{ background:var(--lime); } .mem-opt.bad{ background:var(--coral); } .mem-opt.used{ opacity:.45; }
+
+/* cubes */
+.cube-yard{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:center; gap:clamp(7px,2.4vw,16px); width:100%; padding:6px 0; }
+.tower{ position:relative; flex:0 0 auto; }
+.cube{ position:absolute; left:0; }
+.cube svg{ width:100%; height:auto; display:block; }
+.cube polygon{ stroke:#0b1322; stroke-width:1.5; stroke-linejoin:round; }
+.ctop{ fill:#f4ead6; } .cleft{ fill:#c9bb9b; } .cright{ fill:#b3a47f; }
+@keyframes drop{ 0%{ transform:translateY(-240px); opacity:0; } 60%{ opacity:1; } 100%{ transform:translateY(0); opacity:1; } }
+.cube.drop{ animation:drop .5s cubic-bezier(.3,1.25,.5,1) both; }
+
+/* tennis balls */
+.ball-field{ position:relative; width:100%; flex:1; min-height:200px; }
+.ball{ position:absolute; left:0; top:0; border-radius:50%; cursor:pointer; overflow:hidden; touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  background:radial-gradient(circle at 35% 28%, #eaff7a 0%, #c2e23f 55%, #a6cb33 100%);
+  box-shadow: inset -7px -9px 16px #0000002e, 0 6px 14px #0006; display:flex; align-items:center; justify-content:center; }
+.ball::before{ content:""; position:absolute; inset:-32% -10%; border-radius:50%;
+  border:3px solid #fdfff0aa; clip-path:inset(46% 0 0 0); }
+.ball span{ position:relative; font-family:var(--display); font-weight:700; color:#1d3a0b; z-index:2; }
+.ball.done{ background:radial-gradient(circle at 35% 28%, #d9ffa0, #9fd421 60%, #7fb017); box-shadow:0 0 0 3px var(--lime), 0 6px 16px #0006; }
+.ball.wrong{ animation:shake .35s; }
+@keyframes shake{ 0%,100%{} 25%{transform:translateX(-6px) rotate(-4deg);} 75%{transform:translateX(6px) rotate(4deg);} }
+
+/* scales */
+.scales{ display:flex; flex-direction:column; gap:clamp(8px,2.6vh,22px); align-items:center; }
+.scale{ position:relative; width:clamp(178px,49vw,264px); height:clamp(96px,18vh,132px); }
+.scale .base{ position:absolute; left:50%; bottom:0; transform:translateX(-50%); width:clamp(62px,18vw,90px); height:14px;
+  background:linear-gradient(180deg,#3a587f,#1e3450); border-radius:9px 9px 13px 13px; box-shadow:0 7px 14px #0007; }
+.scale .post{ position:absolute; left:50%; top:24px; transform:translateX(-50%); width:9px; height:calc(100% - 38px);
+  background:linear-gradient(90deg,#243a59,#3a587f,#243a59); border-radius:5px; }
+.scale .cap{ position:absolute; left:50%; top:17px; transform:translateX(-50%); width:21px; height:21px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #84a0c6, #2c456a); box-shadow:0 2px 5px #0006; z-index:3; }
+.scale .beam{ position:absolute; left:7%; right:7%; top:24px; height:9px; transform-origin:center;
+  background:linear-gradient(180deg,#fbf3e2,#ddcfb4); border-radius:6px; box-shadow:0 2px 5px #0005;
+  transition:transform .6s cubic-bezier(.34,1.15,.4,1); }
+.scale .pan{ position:absolute; top:5px; transform-origin:top center; transition:transform .6s cubic-bezier(.34,1.15,.4,1); }
+.scale .pan.l{ left:-24px; } .scale .pan.r{ right:-24px; }
+.scale .chains{ position:relative; height:clamp(16px,3.4vh,26px); width:clamp(56px,15vw,74px); margin:0 auto; }
+.scale .chains i{ position:absolute; top:0; width:2px; height:103%; background:linear-gradient(180deg,#aebfd6,#7a8fad); }
+.scale .chains i:first-child{ left:9px; transform-origin:top center; transform:rotate(15deg); }
+.scale .chains i:last-child{ right:9px; transform-origin:top center; transform:rotate(-15deg); }
+.scale .dish{ width:clamp(56px,15vw,74px); min-height:clamp(40px,11vw,52px); padding:4px;
+  border-radius:10px 10px 32px 32px; background:linear-gradient(180deg,#22395a,#16273f);
+  box-shadow:inset 0 2px 0 #ffffff16, inset 0 0 0 1px #ffffff14, 0 7px 14px #0006;
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:1px; font-size:clamp(26px,7.5vw,36px); }
+.scale .dish span{ line-height:1; font-size:inherit; }
+.scale .dish:has(span:nth-child(2)){ font-size:clamp(17px,4.6vw,24px); }
+
+/* ---------- ROUND END ---------- */
+#roundend{ align-items:center; justify-content:center; text-align:center; }
+.re-emoji{ font-size:clamp(60px,18vw,100px); line-height:1; animation:pop .5s cubic-bezier(.2,1.4,.4,1) both; }
+.re-up{ font-family:var(--display); font-weight:700; font-size:clamp(30px,9vw,48px); margin-top:6px; }
+.re-name{ color:var(--muted); font-size:clamp(15px,4.2vw,19px); margin-top:4px; text-transform:uppercase; letter-spacing:.1em; }
+.re-score{ font-family:var(--mono); font-weight:700; font-size:clamp(54px,17vw,86px); color:var(--lime); line-height:1; margin:clamp(14px,3vh,24px) 0 2px; }
+.re-label{ color:var(--muted); font-size:clamp(14px,4vw,18px); letter-spacing:.06em; }
+.re-cta{ width:100%; max-width:340px; margin-top:clamp(26px,5vh,42px); }
+
+/* ---------- RESULTS ---------- */
+#results{ overflow-y:auto; -webkit-overflow-scrolling:touch; align-items:center; }
+#results::-webkit-scrollbar{ display:none; }
+.r-title{ font-family:var(--display); font-weight:700; font-size:clamp(28px,8vw,42px); text-align:center; margin-top:6px; letter-spacing:-.01em; }
+.bars{ display:flex; align-items:flex-end; justify-content:center; gap:clamp(10px,4vw,30px);
+  height:clamp(150px,28vh,230px); margin-top:clamp(16px,3vh,28px); width:100%; max-width:560px; }
+.barcol{ display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:8px; flex:1; max-width:96px; }
+.barval{ font-family:var(--mono); font-weight:700; font-size:clamp(17px,5vw,24px); color:var(--bone); }
+.bartrack{ width:clamp(36px,12vw,60px); flex:1; display:flex; align-items:flex-end; background:#ffffff10; border-radius:14px; overflow:hidden; }
+.barfill{ width:100%; height:0; border-radius:14px 14px 0 0; transition:height 1.05s cubic-bezier(.2,.7,.2,1);
+  background:linear-gradient(180deg, var(--lime), var(--lime-deep)); }
+.barname{ font-family:var(--display); font-weight:600; font-size:clamp(10px,3vw,13px); color:var(--muted);
+  text-transform:uppercase; letter-spacing:.04em; text-align:center; line-height:1.1; }
+.totalwrap{ text-align:center; margin-top:clamp(20px,4vh,32px); }
+.total-label{ font-family:var(--display); font-weight:600; letter-spacing:.22em; text-transform:uppercase; font-size:12px; color:var(--muted); }
+.total-num{ font-family:var(--mono); font-weight:700; font-size:clamp(48px,15vw,72px); color:var(--lime); line-height:1; }
+.rank{ font-family:var(--display); font-weight:700; font-size:clamp(19px,5.4vw,26px); margin-top:6px; }
+.bestscores{ margin-top:clamp(14px,3vh,22px); }
+.best-label{ font-family:var(--display); font-weight:700; font-size:clamp(12px,3.2vw,15px); color:var(--muted);
+  letter-spacing:.08em; text-transform:uppercase; margin-bottom:9px; }
+.best-row{ display:flex; gap:clamp(8px,2.4vw,16px); justify-content:center; }
+.best-item{ font-family:var(--mono); font-weight:700; font-size:clamp(16px,4.4vw,21px); background:var(--surface);
+  padding:8px 14px; border-radius:14px; box-shadow:inset 0 0 0 1px #ffffff10; display:flex; align-items:center; gap:6px; }
+.best-item .best-medal{ font-size:1.15em; }
+.best-item.cur{ box-shadow:inset 0 0 0 1.5px var(--lime); color:var(--lime); }
+.r-cta{ width:100%; max-width:340px; margin:clamp(22px,4vh,34px) auto clamp(96px,18vw,130px); }
+
+/* ---------- ALEXANDER badge ---------- */
+#alex{ position:absolute; right:clamp(10px,3vw,20px); bottom:clamp(10px,3vw,20px);
+  display:none; flex-direction:column; align-items:center; gap:5px; z-index:9; }
+#app[data-screen="home"] #alex, #app[data-screen="results"] #alex{ display:flex; }
+#alex img{ width:clamp(80px,22vw,124px); height:clamp(80px,22vw,124px); object-fit:cover; border-radius:24px;
+  border:3px solid var(--coral); box-shadow:0 10px 24px #0009, inset 0 0 0 2px #ffffff20; }
+#alex .who{ font-family:var(--display); font-weight:700; font-size:clamp(10px,2.6vw,12px); color:var(--bone);
+  background:#0b1322cc; padding:4px 10px; border-radius:99px; letter-spacing:.02em; }
+
+/* ---------- COUNTDOWN overlay ---------- */
+#count{ position:absolute; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
+  background:#0b1322ee; backdrop-filter:blur(3px); }
+#count.show{ display:flex; }
+#countNum{ font-family:var(--display); font-weight:700; font-size:clamp(110px,40vw,220px); color:var(--lime);
+  line-height:1; text-shadow:0 0 50px #c6ff4a55; }
+#countNum.go{ color:var(--gold); text-shadow:0 0 50px #ffd24a66; }
+@keyframes pop{ 0%{transform:scale(.4); opacity:0;} 60%{transform:scale(1.12); opacity:1;} 100%{transform:scale(1); opacity:1;} }
+.pop{ animation:pop .42s cubic-bezier(.2,1.4,.4,1) both; }
+
+#confetti{ position:absolute; inset:0; z-index:50; pointer-events:none; display:none; }
+
+@media (prefers-reduced-motion:reduce){ *{ animation:none !important; transition-duration:.01ms !important; } }
+</style>
+</head>
+<body>
+<div id="app" data-screen="home">
+  <canvas id="confetti"></canvas>
+
+  <!-- HOME -->
+  <section class="screen active" id="home">
+    <div class="home-top"><div class="eyebrow"><span class="spark"></span>Charlie's Brain</div></div>
+    <h1 class="title">Charlie's <em>Brain</em></h1>
+    <p class="tagline">Four super brain games. How big is your brain, hero?</p>
+    <div class="diffs">
+      <button class="diff e" data-secs="90"><span class="lvl">So-so difficult</span></button>
+      <button class="diff m" data-secs="75"><span class="lvl">Difficult</span></button>
+      <button class="diff h" data-secs="60"><span class="lvl">Very difficult</span></button>
+    </div>
+    <p class="hint">Pick how long you get for each game.</p>
+  </section>
+
+  <!-- INTRO -->
+  <section class="screen" id="intro">
+    <div class="intro-emoji" id="introEmoji">🧠</div>
+    <div class="intro-step" id="introStep">Game 1 of 4</div>
+    <div class="intro-name" id="introName">Memory</div>
+    <p class="intro-instr" id="introInstr">instructions</p>
+    <button class="btn intro-cta" id="introStart">I'm ready!</button>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="game">
+    <div class="ghead">
+      <span class="gname" id="gName">Memory</span>
+      <span class="gtimer">⏱ <span id="tNum">90s</span></span>
+      <span class="gcorrect">⭐ <b id="gCorrect">0</b></span>
+    </div>
+    <div class="tbar" id="tbar"><i id="tFill"></i></div>
+    <div class="area" id="area"></div>
+    <div class="flash" id="flash"></div>
+  </section>
+
+  <!-- ROUND END -->
+  <section class="screen" id="roundend">
+    <div class="re-emoji" id="reEmoji">🎉</div>
+    <div class="re-up">Time's up!</div>
+    <div class="re-name" id="reName">Memory</div>
+    <div class="re-score" id="reScore">0</div>
+    <div class="re-label">correct!</div>
+    <button class="btn re-cta" id="reNext">Next game →</button>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="screen" id="results">
+    <div class="eyebrow" style="justify-content:center; margin-top:4px;"><span class="spark"></span>Your brain score</div>
+    <h2 class="r-title">Great job, hero!</h2>
+    <div class="bars" id="bars"></div>
+    <div class="totalwrap">
+      <div class="total-label">Total correct</div>
+      <div class="total-num" id="total">0</div>
+      <div class="rank" id="rank">Brain Star</div>
+    </div>
+    <div class="bestscores" id="best"></div>
+    <button class="btn r-cta" id="again">▶ Play again</button>
+  </section>
+
+  <!-- ALEXANDER -->
+  <div id="alex">
+    <img src="IMG_0647%20copy.jpeg" alt="Charlie">
+    <span class="who">Made for Charlie 🦸</span>
+  </div>
+
+  <!-- COUNTDOWN -->
+  <div id="count"><div id="countNum">3</div></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const app=$('app');
+const screens={home:$('home'),intro:$('intro'),game:$('game'),roundend:$('roundend'),results:$('results')};
+function show(n){ Object.values(screens).forEach(s=>s.classList.remove('active')); screens[n].classList.add('active'); app.setAttribute('data-screen',n); }
+const at=s=>app.getAttribute('data-screen')===s; // guard transitions against duplicate/late taps
+
+const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(p=>p[1]);
+function div(c){ const d=document.createElement('div'); if(c)d.className=c; return d; }
+
+/* ---------- state ---------- */
+let timeBudget=90000, gameTotal=90000, gi=0, cur=0, raf=null, teardown=null, tAccrued=0, tLast=0, tRunning=false;
+const correct=[0,0,0,0];
+const GAME_COUNT=4;
+
+/* ---------- feedback flash ---------- */
+const flashEl=$('flash');
+function flash(ok){ flashEl.className='flash go '+(ok?'green':'red'); setTimeout(()=>flashEl.className='flash',360); }
+
+/* ---------- confetti ---------- */
+const cv=$('confetti'), ctx=cv.getContext('2d');
+let parts=[], confRaf=null, confUntil=0;
+function sizeCv(){ const r=app.getBoundingClientRect(); cv.width=r.width; cv.height=r.height; }
+function burst(ms){
+  sizeCv(); cv.style.display='block';
+  const cols=['#c6ff4a','#ff5c7a','#5cc8ff','#ffd24a','#f4ead6','#9fd421'];
+  for(let i=0;i<110;i++){ parts.push({ x:Math.random()*cv.width, y:-20-Math.random()*cv.height*0.4,
+    vx:(Math.random()-.5)*1.6, vy:2+Math.random()*3.2, s:6+Math.random()*9,
+    rot:Math.random()*6.28, vr:(Math.random()-.5)*0.34, c:cols[rand(0,cols.length-1)] }); }
+  confUntil=performance.now()+ms;
+  if(!confRaf) confLoop();
+}
+function confLoop(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  for(const p of parts){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.045; p.rot+=p.vr;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c;
+    ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6); ctx.restore(); }
+  parts=parts.filter(p=>p.y<cv.height+40);
+  if(performance.now()<confUntil || parts.length){ confRaf=requestAnimationFrame(confLoop); }
+  else { confRaf=null; ctx.clearRect(0,0,cv.width,cv.height); cv.style.display='none'; }
+}
+// Stop & hide confetti so a repainting full-screen canvas never sits over the buttons
+// (a known cause of intermittently-swallowed taps on iOS, even with pointer-events:none).
+function stopConfetti(){
+  parts=[]; if(confRaf){ cancelAnimationFrame(confRaf); confRaf=null; }
+  ctx.clearRect(0,0,cv.width,cv.height); cv.style.display='none';
+}
+
+/* ---------- countdown ---------- */
+function countdown(cb){
+  const ov=$('count'), num=$('countNum'); ov.classList.add('show');
+  const seq=['3','2','1','GO!']; let i=0;
+  (function step(){
+    if(i<seq.length){
+      num.textContent=seq[i]; num.classList.toggle('go', seq[i]==='GO!');
+      num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+      const last=i===seq.length-1; i++; setTimeout(step, last?600:700);
+    } else { ov.classList.remove('show'); cb(); }
+  })();
+}
+
+/* =======================================================
+   GAME MODULES — each: {name, short, emoji, instr, mount}
+   ======================================================= */
+const ANIMALS=['🐶','🐱','🦁','🐸','🐵','🐰','🐼','🦊','🐯','🐨','🐷','🐮','🐧','🐢','🦄','🐝','🐙','🐠','🐥','🦋','🐬','🦒','🐘','🐳','🦓','🐌','🦉','🐞'];
+const FOODS=['🍎','🍌','🍓','🍕','🍦','🍉','🥕','🍩','🍪','🌽','🍇','🥑','🍔','🍒','🥨','🧁','🍑','🥝','🍍','🍊','🍰','🍭','🌭','🥦','🍋','🍐','🥥','🍄'];
+const POOL=[...ANIMALS,...FOODS];
+
+/* 1 — MEMORY */
+const memoryGame={ name:'Memory', short:'Memory', emoji:'🐵', timeMult:1.5,
+  instr:'Watch the pictures, then tap them back in the same order!',
+  mount(area, api){
+    let live=true, timers=[];
+    const T=(fn,ms)=>{ const id=setTimeout(()=>{ if(live)fn(); },ms); timers.push(id); return id; };
+    const tip=div('tip'), stage=div('mem-stage'), tray=div('mem-tray');
+    area.append(tip,stage,tray);
+    let solved=0;
+    function round(){
+      if(!live) return;
+      const len = solved<3 ? 2 : (solved<7 ? 3 : (solved<10 ? 4 : 5)); // many rounds at 2 & 3 first
+      tip.textContent='Watch carefully…'; stage.innerHTML=''; tray.innerHTML='';
+      const seq=shuffle(POOL).slice(0,len);
+      seq.forEach((e,i)=>{ const c=div('mem-card'); c.innerHTML='<span class="idx">'+(i+1)+'</span>'+e; stage.append(c); });
+      T(()=>{
+        if(!live) return;
+        [...stage.children].forEach(c=>{ c.className='mem-card back'; c.textContent='❓'; });
+        tip.textContent='Now tap them in order!';
+        let expected=0;
+        shuffle(seq.slice()).forEach(e=>{
+          const b=div('mem-opt'); b.textContent=e;
+          b.onclick=()=>{
+            if(!live || b.classList.contains('used') || b.classList.contains('bad')) return;
+            if(e===seq[expected]){ b.classList.add('used','good'); expected++;
+              if(expected===len){ api.correct(); solved++; flash(true); T(round,520); } }
+            else { b.classList.add('bad'); flash(false); tray.style.pointerEvents='none';
+              T(()=>{ if(live){ tray.style.pointerEvents='auto'; round(); } },680); }
+          };
+          tray.append(b);
+        });
+      }, 2000+len*600);
+    }
+    round();
+    return ()=>{ live=false; timers.forEach(clearTimeout); };
+  }
+};
+
+/* 2 — COUNT THE CUBES */
+function cubeEl(){
+  const d=div('cube');
+  d.innerHTML='<svg viewBox="0 0 60 70"><polygon class="ctop" points="0,18 30,0 60,18 30,36"/>'+
+    '<polygon class="cleft" points="0,18 0,52 30,70 30,36"/>'+
+    '<polygon class="cright" points="60,18 60,52 30,70 30,36"/></svg>';
+  return d;
+}
+const cubesGame={ name:'Count the Cubes', short:'Cubes', emoji:'🧊',
+  instr:'Count all the blocks in the towers, then tap the number!',
+  mount(area, api){
+    let live=true, timers=[], n=3, prevCount=0;
+    const T=(fn,ms)=>{ const id=setTimeout(()=>{ if(live)fn(); },ms); timers.push(id); return id; };
+    const tip=div('tip'), yard=div('cube-yard'), opts=div('opts');
+    area.append(tip,yard,opts);
+    const STEP=[-2,-1,1,1,2,2,3];                  // random walk: drifts up, can backtrack
+    const CW=42, period=CW*34/60, cubeH=CW*70/60;  // fixed cube size for clean stacking
+    const MAXH=5;                                  // tallest a single tower gets
+    function partition(total, parts){              // split into `parts` towers, each 1..MAXH, shuffled
+      const a=new Array(parts).fill(1); let rem=total-parts, g=0;
+      while(rem>0 && g<400){ const i=rand(0,parts-1); if(a[i]<MAXH){ a[i]++; rem--; } g++; }
+      return shuffle(a);
+    }
+    function round(){
+      if(!live) return;
+      tip.textContent='Counting blocks…'; yard.innerHTML=''; opts.innerHTML='';
+      const count=n; prevCount=count;
+      let next=Math.max(3, Math.min(16, n + STEP[rand(0,STEP.length-1)]));
+      if(next===count) next=Math.max(3, Math.min(16, next + (Math.random()<.5?-1:2)));  // no repeats
+      n=next;
+      const minT=Math.ceil(count/MAXH), maxT=Math.min(5,count);
+      const t=rand(minT, Math.max(minT,maxT));     // vary # of towers -> different structure each time
+      const heights=partition(count, t);
+      let delay=0;
+      heights.forEach(h=>{
+        const tower=div('tower'); tower.style.width=CW+'px'; tower.style.height=((h-1)*period+cubeH)+'px';
+        for(let k=0;k<h;k++){ const c=cubeEl(); c.style.width=CW+'px'; c.style.bottom=(k*period)+'px';
+          c.style.animationDelay=(delay*0.08)+'s'; c.classList.add('drop'); tower.append(c); delay++; }
+        yard.append(tower);
+      });
+      const settle=delay*80+560;
+      T(()=>{
+        if(!live) return;
+        tip.textContent='How many blocks?';
+        const sp=Math.max(2, Math.min(5, Math.round(count*0.3)));
+        const set=new Set([count]); let guard=0;
+        while(set.size<4 && guard<60){ const d=count+(Math.random()<.5?-1:1)*rand(1,sp); if(d>=1 && d!==count) set.add(d); guard++; }
+        let f=1; while(set.size<4){ if(!set.has(f)) set.add(f); f++; }
+        shuffle([...set]).forEach(v=>{
+          const b=div('opt'); b.textContent=v;
+          b.onclick=()=>{ if(!live) return; const ok=(v===count); b.classList.add(ok?'good':'bad');
+            if(ok){ api.correct(); } flash(ok);
+            opts.style.pointerEvents='none';
+            T(()=>{ if(live){ opts.style.pointerEvents='auto'; round(); } }, ok?620:880);
+          };
+          opts.append(b);
+        });
+      }, settle);
+    }
+    round();
+    return ()=>{ live=false; timers.forEach(clearTimeout); };
+  }
+};
+
+/* 3 — PUT THEM IN ORDER (tennis balls) */
+const orderGame={ name:'Number Order', short:'Order', emoji:'🎾',
+  instr:'Tap the balls from the smallest number to the biggest!',
+  mount(area, api){
+    let live=true, raf2=null, timers=[], balls=[];
+    const T=(fn,ms)=>{ const id=setTimeout(()=>{ if(live)fn(); },ms); timers.push(id); return id; };
+    const tip=div('tip'), field=div('ball-field');
+    area.append(tip,field);
+    let n=2;
+    function pickNums(count){ let x=rand(1,6); const a=[]; for(let i=0;i<count;i++){ a.push(x); x+=rand(3,8); } return shuffle(a); }
+    function radius(v,mn,mx){ const t=(v-mn)/Math.max(1,(mx-mn)); return 26+t*22; }
+    function round(){
+      if(!live) return;
+      cancelAnimationFrame(raf2); field.innerHTML=''; balls=[];
+      tip.textContent='Smallest → biggest!';
+      const nums=pickNums(n), sorted=[...nums].sort((a,b)=>a-b);
+      const mn=Math.min(...nums), mx=Math.max(...nums);
+      const W=field.clientWidth||320, H=field.clientHeight||320;
+      const cells=shuffle([[.28,.28],[.72,.28],[.5,.52],[.28,.76],[.72,.76]]);
+      let expected=0;
+      nums.forEach((val,k)=>{
+        const r=radius(val,mn,mx);
+        const el=div('ball'); el.style.width=el.style.height=(r*2)+'px';
+        const sp=document.createElement('span'); sp.textContent=val; sp.style.fontSize=Math.round(r*0.85)+'px'; el.append(sp);
+        const cx=Math.min(W-r,Math.max(r,cells[k][0]*W)), cy=Math.min(H-r,Math.max(r,cells[k][1]*H));
+        const b={el,val,r,x:cx,y:cy,vx:(Math.random()<.5?-1:1)*(0.22+Math.random()*0.24),vy:(Math.random()<.5?-1:1)*(0.22+Math.random()*0.24),done:false};
+        const onPick=ev=>{ if(ev&&ev.preventDefault)ev.preventDefault(); if(!live||b.done) return;
+          if(val===sorted[expected]){ b.done=true; el.classList.add('done'); expected++;
+            if(expected===n){ api.correct(); n=Math.min(5,n+1); flash(true); T(round,650); } }
+          else { el.classList.add('wrong'); flash(false); T(()=>el.classList.remove('wrong'),380);
+            balls.forEach(x=>x.done=true); T(()=>{ if(live) round(); },700); }
+        };
+        el.addEventListener('pointerdown', onPick);
+        field.append(el); balls.push(b);
+      });
+      loop();
+    }
+    function loop(){
+      if(!live) return;
+      const W=field.clientWidth||320, H=field.clientHeight||320;
+      for(const b of balls){
+        if(!b.done){ b.x+=b.vx; b.y+=b.vy;
+          if(b.x<b.r){ b.x=b.r; b.vx*=-1; } if(b.x>W-b.r){ b.x=W-b.r; b.vx*=-1; }
+          if(b.y<b.r){ b.y=b.r; b.vy*=-1; } if(b.y>H-b.r){ b.y=H-b.r; b.vy*=-1; } }
+        b.el.style.transform='translate('+(b.x-b.r)+'px,'+(b.y-b.r)+'px)';
+      }
+      raf2=requestAnimationFrame(loop);
+    }
+    round();
+    return ()=>{ live=false; cancelAnimationFrame(raf2); timers.forEach(clearTimeout); };
+  }
+};
+
+/* 4 — WHICH IS HEAVIER (scales) */
+function scaleEl(leftItems, rightItems, t){
+  const dish=arr=>'<div class="dish">'+arr.map(e=>'<span>'+e+'</span>').join('')+'</div>';
+  const s=div('scale');
+  s.innerHTML=
+    '<div class="beam" style="transform:rotate('+t+'deg)">'+
+      '<div class="pan l" style="transform:rotate('+(-t)+'deg)"><div class="chains"><i></i><i></i></div>'+dish(leftItems)+'</div>'+
+      '<div class="pan r" style="transform:rotate('+(-t)+'deg)"><div class="chains"><i></i><i></i></div>'+dish(rightItems)+'</div>'+
+    '</div>'+
+    '<div class="post"></div><div class="cap"></div><div class="base"></div>';
+  return s;
+}
+const scalesGame={ name:'Which is Heavier?', short:'Heavier', emoji:'⚖️',
+  instr:'The heavier side tips down. Put the clues from all the scales together to find the heaviest!',
+  mount(area, api){
+    let live=true, timers=[], r=0;
+    const T=(fn,ms)=>{ const id=setTimeout(()=>{ if(live)fn(); },ms); timers.push(id); return id; };
+    const tip=div('tip'), scales=div('scales'), opts=div('opts');
+    area.append(tip,scales,opts);
+    function round(){
+      if(!live) return; r++;
+      const nScales = r<=2 ? 1 : (r<=8 ? 2 : 3);   // 2 warm-ups, then lots of 2-scale rounds, then 3
+      tip.textContent = nScales===1 ? 'Which is heavier?' : 'Use ALL the scales — which is the HEAVIEST?';
+      scales.innerHTML=''; opts.innerHTML='';
+      const k = nScales+1;                          // distinct items forming a weight chain
+      const items = shuffle(POOL).slice(0, k);
+      const order = shuffle(items);                 // order[0] lightest … order[k-1] heaviest
+      // ladder of ADJACENT pairs only: order[i] vs order[i+1].
+      // No single scale shows the overall heaviest beating everyone — you must chain them.
+      const specs = [];
+      for(let i=0;i<nScales;i++) specs.push([order[i], order[i+1]]); // [lighter, heavier]
+      shuffle(specs).forEach(([lo,hi])=>{           // shuffle so the chain isn't pre-sorted on screen
+        const hiLeft = Math.random()<.5, t = hiLeft ? -12 : 12;     // heavier side tips down
+        scales.append(hiLeft ? scaleEl([hi],[lo],t) : scaleEl([lo],[hi],t));
+      });
+      const H = order[k-1];                          // unique heaviest — must be deduced
+      shuffle(items).forEach(it=>{
+        const b=div('opt big'); b.textContent=it;
+        b.onclick=()=>{ if(!live) return; const ok=(it===H); b.classList.add(ok?'good':'bad');
+          if(ok) api.correct(); flash(ok);
+          opts.style.pointerEvents='none';
+          T(()=>{ if(live){ opts.style.pointerEvents='auto'; round(); } }, ok?780:980);
+        };
+        opts.append(b);
+      });
+    }
+    round();
+    return ()=>{ live=false; timers.forEach(clearTimeout); };
+  }
+};
+
+const GAMES=[memoryGame, cubesGame, orderGame, scalesGame];
+
+/* ---------- flow ---------- */
+document.querySelectorAll('.diff').forEach(b=>{
+  b.onclick=()=>{ if(!at('home')) return; timeBudget=(+b.dataset.secs)*1000; gi=0; correct.fill(0); startIntro(); };
+});
+
+function startIntro(){
+  const g=GAMES[gi];
+  $('introEmoji').textContent=g.emoji;
+  $('introStep').textContent='Game '+(gi+1)+' of '+GAME_COUNT;
+  $('introName').textContent=g.name;
+  $('introInstr').textContent=g.instr;
+  show('intro');
+}
+$('introStart').onclick=()=>{ if(!at('intro')) return; show('game'); prepGame(); };
+
+function prepGame(){
+  const g=GAMES[gi];
+  stopConfetti();
+  cur=0;
+  gameTotal=Math.round(timeBudget*(g.timeMult||1));   // memory gets 50% more time
+  $('gName').textContent=g.name;
+  $('gCorrect').textContent='0';
+  $('tNum').textContent=Math.round(gameTotal/1000)+'s';
+  $('tFill').style.width='100%';
+  $('tbar').classList.remove('low');
+  $('area').innerHTML='';
+  countdown(()=>{ startTimer(); teardown=g.mount($('area'), { correct:()=>{ cur++; $('gCorrect').textContent=cur; } }); });
+}
+
+function startTimer(){
+  const fill=$('tFill'), tb=$('tbar'); const total=gameTotal;
+  tAccrued=0; tLast=performance.now(); tRunning=true;
+  (function frame(now){
+    if(tRunning) tAccrued += now - tLast;
+    tLast = now;
+    const p=Math.min(1, tAccrued/total);
+    fill.style.width=(100-p*100)+'%';
+    $('tNum').textContent=Math.max(0,Math.ceil((total-tAccrued)/1000))+'s';
+    if(p>0.8) tb.classList.add('low');
+    if(p>=1){ endGame(); return; }
+    raf=requestAnimationFrame(frame);
+  })(performance.now());
+}
+
+function endGame(){
+  tRunning=false;
+  if(raf) cancelAnimationFrame(raf);
+  if(teardown){ teardown(); teardown=null; }
+  correct[gi]=cur;
+  $('reEmoji').textContent=GAMES[gi].emoji;
+  $('reName').textContent=GAMES[gi].name;
+  $('reScore').textContent=cur;
+  $('reNext').textContent = (gi===GAME_COUNT-1) ? 'See my score! →' : 'Next game →';
+  show('roundend');
+  burst(2400);
+}
+$('reNext').onclick=()=>{ if(!at('roundend')) return; stopConfetti(); gi++; if(gi<GAME_COUNT) startIntro(); else showResults(); };
+
+function showResults(){
+  const vals=correct.slice(), total=vals.reduce((a,b)=>a+b,0), max=Math.max(1,...vals);
+  const bars=$('bars'); bars.innerHTML='';
+  GAMES.forEach((g,i)=>{
+    const col=div('barcol');
+    col.innerHTML='<div class="barval">'+vals[i]+'</div><div class="bartrack"><div class="barfill"></div></div><div class="barname">'+g.short+'</div>';
+    bars.append(col);
+    setTimeout(()=>{ col.querySelector('.barfill').style.height=(vals[i]/max*100)+'%'; }, 200+i*130);
+  });
+  $('total').textContent=total;
+  let rank='Brain Cadet 🌱';
+  if(total>=10) rank='Brain Star ⭐';
+  if(total>=20) rank='Brain Hero 🦸';
+  if(total>=32) rank='Galaxy Brain 🌟';
+  $('rank').textContent=rank;
+  // ---- top 3 scores, remembered across sessions (works when hosted as a real page) ----
+  let best=[];
+  try{ best=JSON.parse(localStorage.getItem('alexbrain_top3')||'[]'); if(!Array.isArray(best)) best=[]; }catch(e){ best=[]; }
+  const qualifies = best.length<3 || total>best[best.length-1];
+  best.push(total); best.sort((a,b)=>b-a); best=best.slice(0,3);
+  try{ localStorage.setItem('alexbrain_top3', JSON.stringify(best)); }catch(e){}
+  const medals=['🥇','🥈','🥉']; let marked=false;
+  $('best').innerHTML='<div class="best-label">Best scores</div><div class="best-row">'+
+    best.map((s,i)=>{ const cur=qualifies && !marked && s===total; if(cur) marked=true;
+      return '<span class="best-item'+(cur?' cur':'')+'"><span class="best-medal">'+medals[i]+'</span>'+s+'</span>'; }).join('')+
+    '</div>';
+  // animate total count-up
+  const tEl=$('total'); const t0=performance.now();
+  (function up(now){ const p=Math.min(1,(now-t0)/1100); tEl.textContent=Math.round(total*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(up); })(performance.now());
+  show('results');
+  burst(2800);
+}
+$('again').onclick=()=>{ if(!at('results')) return; stopConfetti(); show('home'); };
+
+window.addEventListener('resize', ()=>{ if(parts.length||confRaf) sizeCv(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Charlie's Connect-4">
+<title>Charlie's Connect-4</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232d8cff'/%3E%3Ccircle cx='58' cy='62' r='15' fill='%23ff4d5e'/%3E%3Ccircle cx='122' cy='62' r='15' fill='%23ffc83d'/%3E%3Ccircle cx='58' cy='118' r='15' fill='%23ffc83d'/%3E%3Ccircle cx='122' cy='118' r='15' fill='%23ff4d5e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --red: #ff4d5e;
+    --red-deep: #e02f43;
+    --gold: #ffc83d;
+    --gold-deep: #f0a500;
+    --ink: #2b2150;
+    --paper: #fffdf7;
+    --board: #2d8cff;
+    --board-deep: #1666d6;
+    --sun: #ffd56b;
+    --sky: #ffe9b0;
+    --green: #2bd6a0;
+    --boardW: min(96vw, 56vh * 7 / 6, 440px);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  body {
+    font-family: 'Nunito', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+    color: var(--ink);
+    background: radial-gradient(120% 90% at 50% -10%, var(--sun) 0%, var(--sky) 45%, #fff6df 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding:
+      max(env(safe-area-inset-top), 12px)
+      max(env(safe-area-inset-right), 12px)
+      max(env(safe-area-inset-bottom), 12px)
+      max(env(safe-area-inset-left), 12px);
+    text-align: center;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  h1 {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: clamp(26px, 8vw, 40px);
+    margin: 4px 0 0;
+    line-height: 1.05;
+    letter-spacing: 0.5px;
+    color: var(--ink);
+  }
+  h1 .r { color: var(--red); }
+  h1 .y { color: var(--gold-deep); }
+  .subtitle {
+    font-size: clamp(13px, 3.6vw, 16px);
+    font-weight: 700;
+    color: #8a7fb8;
+    margin: 2px 0 0;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 480px;
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(8px, 2.2vh, 16px);
+  }
+
+  .home { display: flex; flex-direction: column; gap: 12px; width: 100%; align-items: center; }
+  .hero-photo {
+    height: min(38vh, 290px);
+    width: auto;
+    max-width: 86vw;
+    object-fit: contain;
+    border-radius: 18px;
+    border: 5px solid #fff;
+    box-shadow: 0 8px 0 rgba(43,33,80,0.10), 0 14px 26px rgba(43,33,80,0.18);
+    margin: 2px 0 4px;
+    transform: rotate(-1.4deg);
+  }
+  .mode-btn {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: clamp(18px, 5vw, 22px);
+    color: #fff;
+    border: none;
+    border-radius: 22px;
+    padding: 18px 22px;
+    width: min(86vw, 340px);
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 7px 0 rgba(0,0,0,0.14), 0 12px 22px rgba(0,0,0,0.12);
+    transition: transform .08s ease, box-shadow .08s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .mode-btn .emoji { font-size: 1.3em; }
+  .mode-btn:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,0.14), 0 6px 12px rgba(0,0,0,0.12); }
+  .mode-friend { background: linear-gradient(180deg, #ff6a78, var(--red)); }
+  .mode-cpu { background: linear-gradient(180deg, #4fa0ff, var(--board)); }
+
+  .home-hint { margin-top: 6px; font-weight: 800; color: #8a7fb8; font-size: 14px; }
+
+  .status {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: clamp(17px, 5vw, 23px);
+    padding: 9px 20px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 5px 0 rgba(43,33,80,0.10), 0 10px 18px rgba(43,33,80,0.10);
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 24px;
+    transition: color .2s ease;
+  }
+  .status .dot { width: 16px; height: 16px; border-radius: 50%; display: inline-block; flex: none; }
+  .status.turn-R { color: var(--red-deep); }
+  .status.turn-R .dot { background: var(--red); }
+  .status.turn-Y { color: var(--gold-deep); }
+  .status.turn-Y .dot { background: var(--gold); }
+  .status.win-R { color: var(--red-deep); }
+  .status.win-Y { color: var(--gold-deep); }
+  .status.draw { color: #7a6fae; }
+  .status.win-R .dot, .status.win-Y .dot, .status.draw .dot { display: none; }
+
+  .board {
+    width: var(--boardW);
+    background: linear-gradient(180deg, var(--board), var(--board-deep));
+    border-radius: 22px;
+    padding: clamp(8px, 2vw, 12px);
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: clamp(5px, 1.5vw, 9px);
+    box-shadow: 0 10px 0 var(--board-deep), 0 20px 30px rgba(22,102,214,0.32);
+    position: relative;
+    overflow: hidden;
+  }
+  .board.locked { pointer-events: none; }
+
+  .cell {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .cell .hole {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: inset 0 3px 7px rgba(0,0,0,0.30), inset 0 -2px 3px rgba(255,255,255,0.5);
+  }
+  .cell .disc {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    transform: scale(0.92);
+    z-index: 1;
+    will-change: transform;
+  }
+  .cell .disc.r {
+    background: radial-gradient(circle at 35% 30%, #ff97a0, var(--red) 58%, var(--red-deep));
+    box-shadow: inset 0 -4px 6px rgba(0,0,0,0.18), inset 0 3px 5px rgba(255,255,255,0.45);
+  }
+  .cell .disc.y {
+    background: radial-gradient(circle at 35% 30%, #ffe49a, var(--gold) 58%, var(--gold-deep));
+    box-shadow: inset 0 -4px 6px rgba(0,0,0,0.18), inset 0 3px 5px rgba(255,255,255,0.55);
+  }
+  .cell.win .disc { animation: pop 0.5s ease infinite alternate; }
+  .cell.win .hole { background: #fff7c2; }
+  @keyframes pop { from { transform: scale(0.92); } to { transform: scale(1.04); } }
+
+  .scores { display: flex; gap: 10px; width: var(--boardW); justify-content: center; }
+  .score-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 8px 6px 9px;
+    flex: 1;
+    box-shadow: 0 4px 0 rgba(43,33,80,0.08);
+    border-bottom: 4px solid transparent;
+  }
+  .score-card.red { border-bottom-color: var(--red); }
+  .score-card.gold { border-bottom-color: var(--gold); }
+  .score-card.tie { border-bottom-color: #c9bff0; }
+  .score-label { font-size: 12px; font-weight: 800; color: #8a7fb8; }
+  .score-label .who { display: block; }
+  .score-num { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 26px; line-height: 1; margin-top: 2px; }
+  .score-card.red .score-num { color: var(--red-deep); }
+  .score-card.gold .score-num { color: var(--gold-deep); }
+  .score-card.tie .score-num { color: #9a8fc8; }
+
+  .controls { display: flex; gap: 10px; width: var(--boardW); align-items: stretch; }
+  .btn {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+    border: none;
+    border-radius: 16px;
+    padding: 12px 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    color: #fff;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.14);
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,0.14); }
+  .btn-again { background: linear-gradient(180deg, #45e0ac, var(--green)); flex: 2; }
+  .btn-home { background: linear-gradient(180deg, #b3a6ef, #8f7de8); flex: 1.4; }
+  .btn-icon { background: #fff; color: var(--ink); flex: none; width: 52px; font-size: 22px; box-shadow: 0 5px 0 rgba(43,33,80,0.10); padding: 0; }
+  .btn-icon:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(43,33,80,0.10); }
+
+  .hidden { display: none !important; }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+  .confetti-piece { position: absolute; top: -40px; font-size: 26px; will-change: transform; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(115vh) rotate(540deg); opacity: 0.9; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cell.win .disc { animation: none; }
+    .confetti-piece { animation-duration: .01s !important; display: none; }
+  }
+</style>
+</head>
+<body>
+  <h1>Charlie's<br>Connect-<span class="r">4</span></h1>
+
+  <div class="wrap">
+    <div id="home" class="home">
+      <img class="hero-photo" src="IMG_9911%20copy.jpg" alt="Charlie">
+      <p class="subtitle">Pick how you want to play!</p>
+      <button class="mode-btn mode-friend" data-mode="2p">
+        <span class="emoji">&#128107;</span> Play with a friend
+      </button>
+      <button class="mode-btn mode-cpu" data-mode="cpu">
+        <span class="emoji">&#129302;</span> Play vs the computer
+      </button>
+      <p class="home-hint">Charlie is red &#10084;&#65039; &#183; the other player is gold &#128153;</p>
+    </div>
+
+    <div id="game" class="hidden">
+      <div id="status" class="status turn-R"><span class="dot"></span><span id="statusText">Your turn</span></div>
+
+      <div id="board" class="board" role="grid" aria-label="Connect 4 board"></div>
+
+      <div class="scores">
+        <div class="score-card red">
+          <div class="score-label"><span id="redName" class="who">Red &#10084;&#65039;</span></div>
+          <div id="scoreR" class="score-num">0</div>
+        </div>
+        <div class="score-card tie">
+          <div class="score-label"><span class="who">Ties &#129309;</span></div>
+          <div id="scoreD" class="score-num">0</div>
+        </div>
+        <div class="score-card gold">
+          <div class="score-label"><span id="goldName" class="who">Gold &#128153;</span></div>
+          <div id="scoreY" class="score-num">0</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="again" class="btn btn-again">Play again</button>
+        <button id="back" class="btn btn-home">New game</button>
+        <button id="sound" class="btn btn-icon" aria-label="Toggle sound">&#128266;</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confetti" aria-hidden="true"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  function E() { return String.fromCodePoint.apply(String, arguments); }
+  var EM = {
+    party:    E(0x1F389),
+    robot:    E(0x1F916),
+    heart:    E(0x2764, 0xFE0F),
+    gold:     E(0x1F49B),
+    hands:    E(0x1F91D),
+    star:     E(0x2B50),
+    balloon:  E(0x1F388),
+    sparkle:  E(0x2728),
+    gstar:    E(0x1F31F),
+    carousel: E(0x1F3A0),
+    speaker:  E(0x1F50A),
+    mute:     E(0x1F507)
+  };
+
+  var ROWS = 6, COLS = 7;
+  var HUMAN = "R", CPU = "Y";   // Charlie (red) vs computer (gold)
+  var AI_DEPTH = 6;
+
+  var state = {
+    mode: "2p",
+    board: [],          // board[r][c] = "R" | "Y" | null   (r=0 is top row)
+    current: "R",
+    over: false,
+    locked: false,
+    scores: { R: 0, Y: 0, draw: 0 },
+    soundOn: true
+  };
+
+  var el = {
+    home: document.getElementById("home"),
+    game: document.getElementById("game"),
+    board: document.getElementById("board"),
+    status: document.getElementById("status"),
+    statusText: document.getElementById("statusText"),
+    scoreR: document.getElementById("scoreR"),
+    scoreY: document.getElementById("scoreY"),
+    scoreD: document.getElementById("scoreD"),
+    redName: document.getElementById("redName"),
+    goldName: document.getElementById("goldName"),
+    again: document.getElementById("again"),
+    back: document.getElementById("back"),
+    sound: document.getElementById("sound"),
+    confetti: document.getElementById("confetti")
+  };
+
+  function emptyBoard() {
+    var b = [];
+    for (var r = 0; r < ROWS; r++) { b.push(new Array(COLS).fill(null)); }
+    return b;
+  }
+
+  function buildBoard() {
+    el.board.innerHTML = "";
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var cell = document.createElement("div");
+        cell.className = "cell";
+        cell.setAttribute("data-r", r);
+        cell.setAttribute("data-c", c);
+        cell.setAttribute("role", "gridcell");
+        cell.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1) + ", empty");
+        cell.innerHTML = '<span class="hole"></span><span class="disc"></span>';
+        cell.addEventListener("click", onCell);
+        el.board.appendChild(cell);
+      }
+    }
+  }
+
+  function cellAt(r, c) { return el.board.children[r * COLS + c]; }
+
+  // ---------- sound ----------
+  var actx = null;
+  function ensureAudio() {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) actx = new AC();
+    }
+    if (actx && actx.state === "suspended") actx.resume();
+  }
+  function tone(freq, dur, type, vol, when) {
+    if (!state.soundOn || !actx) return;
+    var t0 = actx.currentTime + (when || 0);
+    var osc = actx.createOscillator();
+    var g = actx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol || 0.18, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(actx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }
+  function soundDrop(mark) { if (!state.soundOn) return; ensureAudio(); tone(mark === "R" ? 300 : 250, 0.14, "triangle", 0.18); tone(mark === "R" ? 150 : 130, 0.18, "sine", 0.14, 0.04); }
+  function soundWin() {
+    if (!state.soundOn) return; ensureAudio();
+    var notes = [523, 659, 784, 1047];
+    for (var i = 0; i < notes.length; i++) tone(notes[i], 0.32, "triangle", 0.2, i * 0.11);
+  }
+  function soundDraw() { if (!state.soundOn) return; ensureAudio(); tone(330, 0.18, "sine", 0.16, 0); tone(247, 0.28, "sine", 0.16, 0.13); }
+
+  // ---------- game logic ----------
+  function nextRow(board, c) {
+    for (var r = ROWS - 1; r >= 0; r--) if (board[r][c] === null) return r;
+    return -1;
+  }
+
+  function validCols(board) {
+    var out = [];
+    for (var c = 0; c < COLS; c++) if (board[0][c] === null) out.push(c);
+    return out;
+  }
+
+  function isFull(board) { return validCols(board).length === 0; }
+
+  // Returns { winner, cells } or { winner:null }.
+  var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  function checkWinAt(board, r, c) {
+    var p = board[r][c];
+    if (!p) return null;
+    for (var d = 0; d < DIRS.length; d++) {
+      var dr = DIRS[d][0], dc = DIRS[d][1];
+      var cells = [[r, c]];
+      var rr, cc, k;
+      for (k = 1; k < 4; k++) { rr = r + dr * k; cc = c + dc * k; if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS || board[rr][cc] !== p) break; cells.push([rr, cc]); }
+      for (k = 1; k < 4; k++) { rr = r - dr * k; cc = c - dc * k; if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS || board[rr][cc] !== p) break; cells.push([rr, cc]); }
+      if (cells.length >= 4) return { winner: p, cells: cells };
+    }
+    return null;
+  }
+
+  function anyWinner(board) {
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      if (board[r][c]) { var w = checkWinAt(board, r, c); if (w) return w; }
+    }
+    return null;
+  }
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  // ---------- AI ----------
+  function scoreWindow(a, b, c, d, me, opp) {
+    var cnt = 0, ocnt = 0, e = 0, vals = [a, b, c, d], i, v;
+    for (i = 0; i < 4; i++) { v = vals[i]; if (v === me) cnt++; else if (v === opp) ocnt++; else e++; }
+    if (cnt > 0 && ocnt > 0) return 0;
+    if (cnt === 4) return 100000;
+    if (cnt === 3 && e === 1) return 100;
+    if (cnt === 2 && e === 2) return 12;
+    if (cnt === 1 && e === 3) return 1;
+    if (ocnt === 4) return -100000;
+    if (ocnt === 3 && e === 1) return -120;   // value blocking just above building
+    if (ocnt === 2 && e === 2) return -10;
+    return 0;
+  }
+
+  function evalBoard(board, me) {
+    var opp = me === CPU ? HUMAN : CPU;
+    var score = 0, r, c;
+    // center preference
+    for (r = 0; r < ROWS; r++) if (board[r][3] === me) score += 6;
+    // horizontal
+    for (r = 0; r < ROWS; r++) for (c = 0; c < COLS - 3; c++)
+      score += scoreWindow(board[r][c], board[r][c + 1], board[r][c + 2], board[r][c + 3], me, opp);
+    // vertical
+    for (c = 0; c < COLS; c++) for (r = 0; r < ROWS - 3; r++)
+      score += scoreWindow(board[r][c], board[r + 1][c], board[r + 2][c], board[r + 3][c], me, opp);
+    // diag down-right
+    for (r = 0; r < ROWS - 3; r++) for (c = 0; c < COLS - 3; c++)
+      score += scoreWindow(board[r][c], board[r + 1][c + 1], board[r + 2][c + 2], board[r + 3][c + 3], me, opp);
+    // diag down-left
+    for (r = 0; r < ROWS - 3; r++) for (c = 3; c < COLS; c++)
+      score += scoreWindow(board[r][c], board[r + 1][c - 1], board[r + 2][c - 2], board[r + 3][c - 3], me, opp);
+    return score;
+  }
+
+  // Move ordering: explore center columns first for better pruning.
+  var COL_ORDER = [3, 2, 4, 1, 5, 0, 6];
+
+  function minimax(board, depth, alpha, beta, maximizing, lastR, lastC) {
+    if (lastR >= 0) {
+      var w = checkWinAt(board, lastR, lastC);
+      if (w) {
+        // maximizing just made the move that created lastR/lastC? No: the mover is the
+        // opposite of `maximizing` here. The winner is whoever just moved.
+        return (w.winner === CPU) ? (1000000 + depth) : (-1000000 - depth);
+      }
+    }
+    if (depth === 0 || isFull(board)) return evalBoard(board, CPU);
+
+    var i, c, r, v;
+    if (maximizing) {              // CPU to move
+      var best = -Infinity;
+      for (i = 0; i < COLS; i++) {
+        c = COL_ORDER[i]; r = nextRow(board, c); if (r < 0) continue;
+        board[r][c] = CPU;
+        v = minimax(board, depth - 1, alpha, beta, false, r, c);
+        board[r][c] = null;
+        if (v > best) best = v;
+        if (best > alpha) alpha = best;
+        if (alpha >= beta) break;
+      }
+      return best === -Infinity ? evalBoard(board, CPU) : best;
+    } else {                       // HUMAN to move
+      var worst = Infinity;
+      for (i = 0; i < COLS; i++) {
+        c = COL_ORDER[i]; r = nextRow(board, c); if (r < 0) continue;
+        board[r][c] = HUMAN;
+        v = minimax(board, depth - 1, alpha, beta, true, r, c);
+        board[r][c] = null;
+        if (v < worst) worst = v;
+        if (worst < beta) beta = worst;
+        if (alpha >= beta) break;
+      }
+      return worst === Infinity ? evalBoard(board, CPU) : worst;
+    }
+  }
+
+  function optimalMove(board) {
+    var bestScore = -Infinity, bestCols = [], i, c, r, v;
+    for (i = 0; i < COLS; i++) {
+      c = COL_ORDER[i]; r = nextRow(board, c); if (r < 0) continue;
+      board[r][c] = CPU;
+      v = minimax(board, AI_DEPTH - 1, -Infinity, Infinity, false, r, c);
+      board[r][c] = null;
+      if (v > bestScore) { bestScore = v; bestCols = [c]; }
+      else if (v === bestScore) { bestCols.push(c); }
+    }
+    return bestCols.length ? pick(bestCols) : null;
+  }
+
+  function cpuMove() {
+    var valid = validCols(state.board);
+    if (!valid.length) return;
+    // 90% optimal (minimax) move, 10% random move.
+    var move = (Math.random() < 0.9) ? optimalMove(state.board) : pick(valid);
+    if (move === null || move === undefined) move = pick(valid);
+    place(move);
+  }
+
+  // ---------- placing & rendering ----------
+  function place(c) {
+    if (state.over) return;
+    var r = nextRow(state.board, c);
+    if (r < 0) return;
+    var mark = state.current;
+    state.board[r][c] = mark;
+
+    var cell = cellAt(r, c);
+    var disc = cell.querySelector(".disc");
+    disc.className = "disc " + (mark === "R" ? "r" : "y");
+    cell.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1) + ", " + (mark === "R" ? "red" : "gold"));
+
+    // drop-in animation: start above the board and fall into place.
+    if (!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      disc.style.transition = "none";
+      disc.style.transform = "translateY(" + (-(r + 1) * 118) + "%) scale(0.92)";
+      void disc.offsetWidth; // reflow
+      disc.style.transition = "transform .42s cubic-bezier(.36,0,.66,1)";
+      disc.style.transform = "translateY(0) scale(0.92)";
+    }
+    soundDrop(mark);
+
+    var win = checkWinAt(state.board, r, c);
+    if (win) { endGame({ winner: win.winner, cells: win.cells }); return; }
+    if (isFull(state.board)) { endGame({ winner: "draw", cells: null }); return; }
+
+    state.current = mark === "R" ? "Y" : "R";
+    updateStatus();
+
+    if (state.mode === "cpu" && state.current === CPU && !state.over) {
+      lockBoard(true);
+      setTimeout(function () { cpuMove(); lockBoard(false); }, 520);
+    }
+  }
+
+  function onCell(e) {
+    var c = +e.currentTarget.getAttribute("data-c");
+    if (state.locked || state.over) return;
+    if (state.mode === "cpu" && state.current === CPU) return;
+    if (nextRow(state.board, c) < 0) return;
+    ensureAudio();
+    place(c);
+  }
+
+  function lockBoard(on) { state.locked = on; el.board.classList.toggle("locked", on); }
+
+  function endGame(result) {
+    state.over = true;
+    if (result.winner === "draw") {
+      state.scores.draw++;
+      setStatus("draw", "It's a tie! " + EM.hands);
+      soundDraw();
+    } else {
+      state.scores[result.winner]++;
+      for (var j = 0; j < result.cells.length; j++) cellAt(result.cells[j][0], result.cells[j][1]).classList.add("win");
+      setStatus("win-" + result.winner, winnerText(result.winner));
+      soundWin();
+      launchConfetti();
+    }
+    updateScores();
+  }
+
+  function winnerText(winner) {
+    if (state.mode === "cpu") {
+      return winner === "R" ? (EM.party + " Charlie wins!") : (EM.robot + " Computer wins!");
+    }
+    return winner === "R" ? (EM.heart + " Red wins!") : (EM.gold + " Gold wins!");
+  }
+
+  function setStatus(cls, text) { el.status.className = "status " + cls; el.statusText.textContent = text; }
+
+  function updateStatus() {
+    if (state.over) return;
+    var cls = state.current === "R" ? "turn-R" : "turn-Y";
+    var text;
+    if (state.mode === "cpu") {
+      text = state.current === "R" ? "Charlie's turn" : "Computer thinking...";
+    } else {
+      text = state.current === "R" ? ("Red's turn " + EM.heart) : ("Gold's turn " + EM.gold);
+    }
+    setStatus(cls, text);
+  }
+
+  function updateScores() {
+    el.scoreR.textContent = state.scores.R;
+    el.scoreY.textContent = state.scores.Y;
+    el.scoreD.textContent = state.scores.draw;
+  }
+
+  var CONFETTI = [EM.party, EM.star, EM.balloon, EM.sparkle, EM.gstar, EM.carousel];
+  function launchConfetti() {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (var i = 0; i < 26; i++) {
+      (function () {
+        var s = document.createElement("div");
+        s.className = "confetti-piece";
+        s.textContent = CONFETTI[Math.floor(Math.random() * CONFETTI.length)];
+        s.style.left = Math.random() * 100 + "vw";
+        var dur = 1.6 + Math.random() * 1.6;
+        s.style.animationDuration = dur + "s";
+        s.style.animationDelay = Math.random() * 0.4 + "s";
+        s.style.fontSize = (20 + Math.random() * 18) + "px";
+        el.confetti.appendChild(s);
+        setTimeout(function () { s.remove(); }, (dur + 0.6) * 1000);
+      })();
+    }
+  }
+
+  function newRound() {
+    state.board = emptyBoard();
+    state.current = "R";
+    state.over = false;
+    lockBoard(false);
+    for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) {
+      var cell = cellAt(r, c);
+      cell.classList.remove("win");
+      var disc = cell.querySelector(".disc");
+      disc.className = "disc";
+      disc.style.transition = "none";
+      disc.style.transform = "";
+      cell.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1) + ", empty");
+    }
+    updateStatus();
+  }
+
+  function startMode(mode) {
+    state.mode = mode;
+    state.scores = { R: 0, Y: 0, draw: 0 };
+    updateScores();
+    el.home.classList.add("hidden");
+    el.game.classList.remove("hidden");
+    if (mode === "cpu") {
+      el.redName.textContent = "Charlie " + EM.heart;
+      el.goldName.textContent = "Computer " + EM.robot;
+    } else {
+      el.redName.textContent = "Red " + EM.heart;
+      el.goldName.textContent = "Gold " + EM.gold;
+    }
+    newRound();
+  }
+
+  function goHome() { el.game.classList.add("hidden"); el.home.classList.remove("hidden"); }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".mode-btn"), function (btn) {
+    btn.addEventListener("click", function () { ensureAudio(); startMode(btn.getAttribute("data-mode")); });
+  });
+
+  el.again.addEventListener("click", function () { ensureAudio(); newRound(); });
+  el.back.addEventListener("click", goHome);
+  el.sound.addEventListener("click", function () {
+    state.soundOn = !state.soundOn;
+    el.sound.textContent = state.soundOn ? EM.speaker : EM.mute;
+    if (state.soundOn) ensureAudio();
+  });
+
+  buildBoard();
+})();
+</script>
+</body>
+</html>
